@@ -117,6 +117,71 @@ public sealed class MetadataStoreTests : IDisposable
         Assert.Equivalent(new[] { first, second }, _store.Enumerate(Samples.German), strict: true);
     }
 
+    [Fact]
+    public void ManualValuesAreStored()
+    {
+        _store.FillManual(Samples.ManualMetadata, Samples.German, Samples.AddedAt);
+
+        Assert.Equal(Samples.ManualMetadata, _store.GetManual(Samples.ItemId, Samples.German));
+        Assert.Null(_store.GetManual(Samples.ItemId, Samples.French));
+    }
+
+    [Fact]
+    public void ManualEditCreatesRowDueForRefresh()
+    {
+        _store.FillManual(Samples.ManualMetadata, Samples.German, Samples.AddedAt);
+
+        Assert.Equal(
+            Samples.EmptyStored with { RefreshedAt = DateTimeOffset.UnixEpoch },
+            _store.Get(Samples.ItemId, Samples.German));
+    }
+
+    [Fact]
+    public void ManualEditKeepsProviderValues()
+    {
+        _store.Replace(Samples.FullStored);
+        _store.FillManual(Samples.ManualMetadata, Samples.German, Samples.AddedAt.AddDays(5));
+
+        Assert.Equal(Samples.FullStored, _store.Get(Samples.ItemId, Samples.German));
+    }
+
+    [Fact]
+    public void UneditedFieldKeepsEarlierManualValue()
+    {
+        _store.FillManual(Samples.EmptyMetadata with { Name = Samples.ManualMetadata.Name }, Samples.German, Samples.AddedAt);
+        _store.FillManual(Samples.EmptyMetadata with { Overview = Samples.ManualMetadata.Overview }, Samples.German, Samples.AddedAt);
+
+        Assert.Equal(
+            Samples.EmptyMetadata with { Name = Samples.ManualMetadata.Name, Overview = Samples.ManualMetadata.Overview },
+            _store.GetManual(Samples.ItemId, Samples.German));
+    }
+
+    [Fact]
+    public void EmptiedManualValueIsKept()
+    {
+        _store.FillManual(Samples.EmptyMetadata with { Tagline = string.Empty }, Samples.German, Samples.AddedAt);
+
+        Assert.Equal(string.Empty, _store.GetManual(Samples.ItemId, Samples.German)?.Tagline);
+    }
+
+    [Fact]
+    public void ReplaceKeepsManualValues()
+    {
+        _store.FillManual(Samples.ManualMetadata, Samples.German, Samples.AddedAt);
+        _store.Replace(Samples.FullStored);
+
+        Assert.Equal(Samples.ManualMetadata, _store.GetManual(Samples.ItemId, Samples.German));
+    }
+
+    [Fact]
+    public void FillKeepsManualValues()
+    {
+        _store.FillManual(Samples.ManualMetadata, Samples.German, Samples.AddedAt);
+        _store.Fill(Samples.FullStored);
+
+        Assert.Equal(Samples.ManualMetadata, _store.GetManual(Samples.ItemId, Samples.German));
+    }
+
     public void Dispose()
     {
         // Pooling keeps the db file open; release it so the folder can be deleted.

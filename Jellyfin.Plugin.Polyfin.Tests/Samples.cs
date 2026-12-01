@@ -16,7 +16,8 @@ namespace Jellyfin.Plugin.Polyfin.Tests;
 /// </list>
 /// <para>
 /// The samples describe one item, so converting a sample gives the matching sample of the other type.
-/// They all hold the same <see cref="Name"/>, <see cref="Overview"/> and <see cref="Tagline"/>. The
+/// Every set field holds <see cref="Name"/>, <see cref="Overview"/> or <see cref="Tagline"/>, except in
+/// <see cref="ManualMetadata"/>, which holds edited values for the same item. The
 /// <see cref="Metadata"/> and <see cref="StoredMetadata"/> samples also share <see cref="ItemId"/>, and the
 /// stored samples also share the <see cref="German"/> locale and <see cref="RefreshedAt"/>.
 /// </para>
@@ -97,6 +98,12 @@ internal static class Samples
     /// No fields set. Use it when the test needs only some fields, and set those using <c>with</c>.
     /// </summary>
     public static readonly Metadata EmptyMetadata = new Metadata(ItemId, null, null, null);
+
+    /// <summary>
+    /// Manually edited values for the same item. Unlike the other samples, every field differs from <see cref="Name"/>,
+    /// <see cref="Overview"/> and <see cref="Tagline"/>, so tests can tell manual values from provider values.
+    /// </summary>
+    public static readonly Metadata ManualMetadata = new Metadata(ItemId, "Manueller Titel", "Manuelle Beschreibung", "Manueller Slogan");
 
     /// <summary>
     /// Every field set. Use it when the test:
