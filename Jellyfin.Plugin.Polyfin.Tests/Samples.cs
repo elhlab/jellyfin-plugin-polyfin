@@ -1,5 +1,6 @@
 using Jellyfin.Plugin.Polyfin.Database.Metadata;
 using Jellyfin.Plugin.Polyfin.Models;
+using MediaBrowser.Model.Dto;
 
 namespace Jellyfin.Plugin.Polyfin.Tests;
 
@@ -119,4 +120,12 @@ internal static class Samples
     /// Same row as <see cref="FullStored"/> and <see cref="CompleteStored"/> in the store.
     /// </summary>
     public static readonly StoredMetadata EmptyStored = new StoredMetadata(ItemId, German, null, null, null, RefreshedAt, AddedAt);
+
+    /// <summary>
+    /// Reads the translated fields of an item DTO as <see cref="Metadata"/>, so tests can compare them in one assert.
+    /// </summary>
+    /// <param name="item">The item DTO to read.</param>
+    /// <returns>The item's translated fields.</returns>
+    public static Metadata FromDto(BaseItemDto item)
+        => new Metadata(item.Id, item.Name, item.Overview, item.Taglines?.SingleOrDefault());
 }

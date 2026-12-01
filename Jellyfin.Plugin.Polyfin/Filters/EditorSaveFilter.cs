@@ -1,0 +1,91 @@
+using System;
+using System.Threading.Tasks;
+using Jellyfin.Data.Enums;
+using Jellyfin.Plugin.Polyfin.Services;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.Net;
+using MediaBrowser.Model.Dto;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.Logging;
+
+namespace Jellyfin.Plugin.Polyfin.Filters;
+
+/// <summary>
+/// Filter that stops the metadata editor from saving translated values into the library.
+/// </summary>
+/// <param name="authorizationContext">Instance of the <see cref="IAuthorizationContext"/> interface. Used to identify the user.</param>
+/// <param name="languageResolver">Instance of the <see cref="LanguageResolver"/> used to check if the user is shown translated metadata.</param>
+/// <param name="libraryManager">Instance of the <see cref="ILibraryManager"/> interface. Used to read the item's library values.</param>
+/// <param name="logger">Instance of the <see cref="ILogger"/>.</param>
+public class EditorSaveFilter(IAuthorizationContext authorizationContext, LanguageResolver languageResolver, ILibraryManager libraryManager, ILogger<EditorSaveFilter> logger) : IAsyncActionFilter
+{
+    private readonly IAuthorizationContext _authorizationContext = authorizationContext;
+    private readonly LanguageResolver _languageResolver = languageResolver;
+    private readonly ILibraryManager _libraryManager = libraryManager;
+    private readonly ILogger<EditorSaveFilter> _logger = logger;
+
+    /// <inheritdoc />
+    public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+    {
+        if (IsItemUpdate(context)
+            && context.ActionArguments.TryGetValue("itemId", out var itemIdArgument)
+            && itemIdArgument is Guid itemId
+            && context.ActionArguments.TryGetValue("request", out var editedItemArgument)
+            && editedItemArgument is BaseItemDto editedItem)
+        {
+            await InterceptSaveAsync(context, itemId, editedItem).ConfigureAwait(false);
+        }
+
+        await next().ConfigureAwait(false);
+    }
+
+    private static bool IsItemUpdate(ActionExecutingContext context)
+    {
+        return context.ActionDescriptor is ControllerActionDescriptor action
+            && action.ControllerName == "ItemUpdate"
+            && action.ActionName == "UpdateItem";
+    }
+
+    /// <summary>
+    /// Keeps translated values out of the library when a user with a language saves a movie.
+    /// Edits from users without a language, and fields that are never translated, pass through to the library unchanged.
+    /// </summary>
+    private async Task InterceptSaveAsync(ActionExecutingContext context, Guid itemId, BaseItemDto editedItem)
+    {
+        var httpContext = context.HttpContext;
+        var authInfo = await _authorizationContext.GetAuthorizationInfo(httpContext).ConfigureAwait(false);
+        var language = _languageResolver.Resolve(authInfo.UserId, httpContext.Request.Headers.AcceptLanguage.ToString());
+
+        // If the user had no language they were editing the real library values which should go directly to the library.
+        if (language is null)
+        {
+            return;
+        }
+
+        var item = _libraryManager.GetItemById(itemId);
+        if (item is null || item.GetBaseItemKind() != BaseItemKind.Movie)
+        {
+            return;
+        }
+
+        RestoreLibraryValues(item, editedItem);
+
+        _logger.LogInformation("Restored library values in editor save of item {ItemId}", itemId);
+    }
+
+    /// <summary>
+    /// Restores the movie's current library values in the translated fields of the edited item.
+    /// </summary>
+    /// <param name="movie">The movie as it is in the library.</param>
+    /// <param name="editedItem">The item as the metadata editor sent it. Changed in place.</param>
+    internal static void RestoreLibraryValues(BaseItem movie, BaseItemDto editedItem)
+    {
+        editedItem.Name = movie.Name;
+        editedItem.Overview = movie.Overview;
+        editedItem.Taglines = movie.Tagline is null
+            ? []
+            : [movie.Tagline];
+    }
+}
