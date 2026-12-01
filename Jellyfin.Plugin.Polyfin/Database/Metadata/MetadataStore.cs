@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.IO;
-using System.Linq;
 using Jellyfin.Plugin.Polyfin.Models;
 using Microsoft.Data.Sqlite;
 
@@ -13,18 +12,6 @@ namespace Jellyfin.Plugin.Polyfin.Database.Metadata;
 /// </summary>
 public class MetadataStore
 {
-    // Interpolated straight into SQL. Only column names should go in here.
-    private static readonly string[] Columns =
-    [
-        "guid", "locale",
-        "name", "overview", "tagline",
-        "refreshed_at", "added_at",
-    ];
-
-    private static readonly string ColumnList = string.Join(", ", Columns.Select(column => $"\"{column}\""));
-
-    private static readonly string ParameterList = string.Join(", ", Columns.Select(column => $"${column}"));
-
     // A row created by a manual edit has never been refreshed. A time this old makes it due right away.
     private static readonly DateTimeOffset NeverRefreshed = DateTimeOffset.UnixEpoch;
 
@@ -61,16 +48,12 @@ public class MetadataStore
         connection.Open();
 
         using var command = connection.CreateCommand();
-
-        // Interpolated lists are derived from Columns, never user input.
-#pragma warning disable CA2100
         command.CommandText =
-            $"""
-            SELECT {ColumnList}
+            """
+            SELECT "guid", "locale", "name", "overview", "tagline", "refreshed_at", "added_at"
             FROM metadata
             WHERE "guid" = $guid AND "locale" = $locale;
             """;
-#pragma warning restore CA2100
         command.Parameters.AddWithValue("$guid", itemId.ToString());
         command.Parameters.AddWithValue("$locale", locale.ToTag());
 
@@ -89,16 +72,12 @@ public class MetadataStore
         connection.Open();
 
         using var command = connection.CreateCommand();
-
-        // Interpolated lists are derived from Columns, never user input.
-#pragma warning disable CA2100
         command.CommandText =
-            $"""
-            SELECT {ColumnList}
+            """
+            SELECT "guid", "locale", "name", "overview", "tagline", "refreshed_at", "added_at"
             FROM metadata
             WHERE "locale" = $locale;
             """;
-#pragma warning restore CA2100
         command.Parameters.AddWithValue("$locale", locale.ToTag());
 
         using var reader = command.ExecuteReader();
@@ -122,20 +101,16 @@ public class MetadataStore
         connection.Open();
 
         using var command = connection.CreateCommand();
-
-        // Interpolated lists are derived from Columns, never user input.
-#pragma warning disable CA2100
         command.CommandText =
-            $"""
-            INSERT INTO metadata ({ColumnList})
-            VALUES ({ParameterList})
+            """
+            INSERT INTO metadata ("guid", "locale", "name", "overview", "tagline", "refreshed_at", "added_at")
+            VALUES ($guid, $locale, $name, $overview, $tagline, $refreshed_at, $added_at)
             ON CONFLICT ("guid", "locale") DO UPDATE SET
                 "name" = excluded."name",
                 "overview" = excluded."overview",
                 "tagline" = excluded."tagline",
                 "refreshed_at" = excluded."refreshed_at"
             """;
-#pragma warning restore CA2100
         WriteParameters(command, metadata);
         command.ExecuteNonQuery();
     }
@@ -154,20 +129,16 @@ public class MetadataStore
         connection.Open();
 
         using var command = connection.CreateCommand();
-
-        // Interpolated lists are derived from Columns, never user input.
-#pragma warning disable CA2100
         command.CommandText =
-            $"""
-            INSERT INTO metadata ({ColumnList})
-            VALUES ({ParameterList})
+            """
+            INSERT INTO metadata ("guid", "locale", "name", "overview", "tagline", "refreshed_at", "added_at")
+            VALUES ($guid, $locale, $name, $overview, $tagline, $refreshed_at, $added_at)
             ON CONFLICT ("guid", "locale") DO UPDATE SET
                 "name" = COALESCE(excluded."name", "name"),
                 "overview" = COALESCE(excluded."overview", "overview"),
                 "tagline" = COALESCE(excluded."tagline", "tagline"),
                 "refreshed_at" = excluded."refreshed_at"
             """;
-#pragma warning restore CA2100
         WriteParameters(command, metadata);
         command.ExecuteNonQuery();
     }
