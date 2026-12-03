@@ -37,7 +37,7 @@ public class MetadataStore
     }
 
     /// <summary>
-    /// Looks up the stored metadata for an item in a given locale.
+    /// Looks up the stored provider metadata for an item in a given locale.
     /// </summary>
     /// <param name="itemId">The library item's id.</param>
     /// <param name="locale">The locale to match.</param>
@@ -65,7 +65,7 @@ public class MetadataStore
     /// Reads every row stored in a given locale.
     /// </summary>
     /// <param name="locale">The locale to match.</param>
-    /// <returns>The stored metadata of each row.</returns>
+    /// <returns>The stored provider metadata of each row.</returns>
     public IEnumerable<StoredMetadata> Enumerate(Locale locale)
     {
         using var connection = new SqliteConnection(_connectionString);
@@ -88,12 +88,12 @@ public class MetadataStore
     }
 
     /// <summary>
-    /// Stores metadata for an item and locale,
-    /// overwriting any field on an existing row except the <c>added_at</c> field.
+    /// Stores provider metadata for an item and locale, overwriting the provider values and
+    /// <c>refreshed_at</c> of an existing row.
     /// </summary>
     /// <param name="metadata">The metadata to store.</param>
     /// <remarks>
-    /// <c>AddedAt</c> is not updated. It is set once when the row is added.
+    /// Manual values and <c>added_at</c> of an existing row are not changed.
     /// </remarks>
     public void Replace(StoredMetadata metadata)
     {
@@ -116,12 +116,12 @@ public class MetadataStore
     }
 
     /// <summary>
-    /// Stores metadata for an item and locale, keeping the stored value of any field that is
-    /// <see langword="null"/> in <paramref name="metadata"/>.
+    /// Stores provider metadata for an item and locale, keeping the stored provider value of any field
+    /// that is <see langword="null"/> in <paramref name="metadata"/>.
     /// </summary>
     /// <param name="metadata">The metadata to store.</param>
     /// <remarks>
-    /// <c>AddedAt</c> is not updated. It is set once when the row is added.
+    /// Manual values and <c>added_at</c> of an existing row are not changed.
     /// </remarks>
     public void Fill(StoredMetadata metadata)
     {
