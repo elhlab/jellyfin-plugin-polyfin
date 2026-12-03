@@ -235,6 +235,20 @@ public sealed class MetadataResolverTests : IDisposable
         Assert.Null(_resolver.Find(Samples.ItemId, Samples.French));
     }
 
+    [Fact]
+    public void FindPrefersManualFields()
+    {
+        _store.Replace(Samples.FullStored);
+        _store.FillManual(Samples.ManualMetadata with { Overview = null, Tagline = string.Empty }, Samples.German, Samples.AddedAt);
+
+        var expected = Samples.FullMetadata with
+        {
+            Name = Samples.ManualMetadata.Name,
+            Tagline = string.Empty,
+        };
+        Assert.Equal(expected, _resolver.Find(Samples.ItemId, Samples.German));
+    }
+
     public void Dispose()
     {
         // Pooling keeps the db file open; release it so the folder can be deleted.

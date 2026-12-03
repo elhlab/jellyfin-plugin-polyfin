@@ -110,7 +110,7 @@ public class MetadataResolver(
     }
 
     /// <summary>
-    /// Finds stored metadata for an item and locale.
+    /// Finds stored metadata for an item and locale, preferring manually edited fields.
     /// </summary>
     /// <param name="itemId">The library item's id.</param>
     /// <param name="locale">The locale to look up.</param>
@@ -118,9 +118,13 @@ public class MetadataResolver(
     public Metadata? Find(Guid itemId, Locale locale)
     {
         var storedMetadata = _metadataStore.Get(itemId, locale);
-        return storedMetadata is not null
-            ? Metadata.FromStore(storedMetadata)
-            : null;
+        if (storedMetadata is null)
+        {
+            return null;
+        }
+
+        var manualMetadata = _metadataStore.GetManual(itemId, locale);
+        return Metadata.FromStored(storedMetadata, manualMetadata);
     }
 
     /// <summary>
