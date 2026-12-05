@@ -13,6 +13,11 @@ namespace Jellyfin.Plugin.Polyfin.Models;
 public sealed record Metadata(Guid ItemId, string? Name, string? Overview, string? Tagline)
 {
     /// <summary>
+    /// Gets a value indicating whether no field is filled.
+    /// </summary>
+    public bool IsEmpty => Name is null && Overview is null && Tagline is null;
+
+    /// <summary>
     /// Creates metadata from stored metadata, preferring any fields set in the overrides.
     /// </summary>
     /// <param name="stored">The stored metadata.</param>
