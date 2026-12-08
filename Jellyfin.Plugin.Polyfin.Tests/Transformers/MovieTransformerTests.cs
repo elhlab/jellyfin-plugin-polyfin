@@ -92,6 +92,17 @@ public sealed class MovieTransformerTests : IDisposable
         Assert.Equal([Samples.Tagline], response.Taglines);
     }
 
+    [Fact]
+    public async Task BlankTaglineDropsLibraryTagline()
+    {
+        _store.Replace(Samples.FullStored with { Tagline = "" });
+        var response = UntranslatedResponse();
+
+        await TransformAsync(response, Samples.German);
+
+        Assert.Empty(response.Taglines!);
+    }
+
     public void Dispose()
     {
         // Pooling keeps the db file open; release it so the folder can be deleted.
