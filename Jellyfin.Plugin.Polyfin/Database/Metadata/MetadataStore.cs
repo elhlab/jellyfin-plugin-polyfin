@@ -216,6 +216,41 @@ public class MetadataStore
         command.ExecuteNonQuery();
     }
 
+    /// <summary>
+    /// Clears the manually edited values of the given items in every locale.
+    /// </summary>
+    /// <param name="ids">The library item ids to clear. Ids with nothing stored are skipped.</param>
+    /// <remarks>
+    /// Provider values, <c>refreshed_at</c> and <c>added_at</c> are not changed.
+    /// Either every item is cleared or none is.
+    /// </remarks>
+    public void BulkClearManual(IEnumerable<Guid> ids)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText =
+            """
+            UPDATE metadata
+            SET "manual_name" = NULL, "manual_overview" = NULL, "manual_tagline" = NULL
+            WHERE "guid" = $guid
+            """;
+        var guidParameter = command.Parameters.Add("$guid", SqliteType.Text);
+
+        foreach (var id in ids)
+        {
+            guidParameter.Value = id.ToString();
+            command.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+    }
+
     private static StoredMetadata FromReader(SqliteDataReader reader) => new StoredMetadata(
         Guid.Parse(reader.GetString("guid")),
         Locale.FromTag(reader.GetString("locale"))!,

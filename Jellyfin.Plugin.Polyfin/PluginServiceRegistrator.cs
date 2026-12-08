@@ -28,6 +28,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<MovieTransformer>();
         serviceCollection.AddSingleton<InterceptionFilter>();
         serviceCollection.AddSingleton<EditorSaveFilter>();
+        serviceCollection.AddSingleton<MetadataResetFilter>();
         serviceCollection.AddHostedService<ItemUpdateListener>();
 
         serviceCollection.AddSingleton<RefreshQueue>();
@@ -58,6 +59,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         {
             options.Filters.AddService<InterceptionFilter>();
             options.Filters.AddService<EditorSaveFilter>();
+            options.Filters.AddService<MetadataResetFilter>();
         });
     }
 }
