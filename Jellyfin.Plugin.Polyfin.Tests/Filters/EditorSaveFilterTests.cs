@@ -54,7 +54,7 @@ public sealed class EditorSaveFilterTests : IDisposable
     }
 
     [Fact]
-    public void ClearedFieldIsStoredAsEmpty()
+    public void ClearedFieldsAreStoredAsEmpty()
     {
         _store.Replace(Samples.EmptyStored with { Name = Samples.Name });
         var movie = new Movie
@@ -65,21 +65,19 @@ public sealed class EditorSaveFilterTests : IDisposable
             Tagline = "Original tagline",
         };
 
-        // The user cleared overview
+        // The user cleared the overview and tagline. The editor sends an empty list for a cleared tagline.
         var editedItem = new BaseItemDto
         {
             Id = Samples.ItemId,
             Name = Samples.Name,
             Overview = "",
-            Taglines = [movie.Tagline],
+            Taglines = [],
         };
 
         _filter.HandleSave(movie, editedItem, German);
 
-        var manual = _store.GetManual(Samples.ItemId, Samples.German);
-
-        Assert.Equal("", manual?.Overview);
-        Assert.Equal(Samples.EmptyMetadata with { Overview = "" }, manual);
+        var expected = Samples.EmptyMetadata with { Overview = "", Tagline = "" };
+        Assert.Equal(expected, _store.GetManual(Samples.ItemId, Samples.German));
     }
 
     [Theory]
@@ -112,6 +110,32 @@ public sealed class EditorSaveFilterTests : IDisposable
 
         Assert.Null(manual?.Overview);
         Assert.Equal(Samples.EmptyMetadata, manual);
+    }
+
+    [Fact]
+    public void EmptyFieldsAreOnlyStoredWhenCleared()
+    {
+        var movie = new Movie
+        {
+            Id = Samples.ItemId,
+            Name = "Original title",
+            Overview = null,
+            Tagline = null,
+        };
+
+        // The user only edits the name. The editor sends missing library values as blanks.
+        var editedItem = new BaseItemDto
+        {
+            Id = Samples.ItemId,
+            Name = Samples.ManualMetadata.Name,
+            Overview = "",
+            Taglines = [],
+        };
+
+        _filter.HandleSave(movie, editedItem, German);
+
+        var expected = Samples.EmptyMetadata with { Name = Samples.ManualMetadata.Name };
+        Assert.Equal(expected, _store.GetManual(Samples.ItemId, Samples.German));
     }
 
     [Fact]

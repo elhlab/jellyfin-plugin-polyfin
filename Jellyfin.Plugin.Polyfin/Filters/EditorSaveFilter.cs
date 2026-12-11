@@ -134,7 +134,7 @@ public class EditorSaveFilter(
         var normalizedEdited = Normalize(edited);
         return normalizedEdited != Normalize(served) ? normalizedEdited : null;
 
-        static string? Normalize(string? value) => value?.ReplaceLineEndings("\n").Trim();
+        static string Normalize(string? value) => (value ?? string.Empty).ReplaceLineEndings("\n").Trim();
     }
 
     /// <summary>
