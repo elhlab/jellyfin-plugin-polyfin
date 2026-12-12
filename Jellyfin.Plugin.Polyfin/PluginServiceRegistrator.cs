@@ -27,6 +27,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<MetadataResolver>();
         serviceCollection.AddSingleton<MovieTransformer>();
         serviceCollection.AddSingleton<InterceptionFilter>();
+        serviceCollection.AddSingleton<EditorSaveFilter>();
+        serviceCollection.AddSingleton<MetadataResetFilter>();
         serviceCollection.AddHostedService<ItemUpdateListener>();
 
         serviceCollection.AddSingleton<RefreshQueue>();
@@ -52,7 +54,12 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
             return new MetadataStore(dataFolderPath);
         });
 
-        // Global filter: runs on the result of every controller action in Jellyfin.
-        serviceCollection.PostConfigure<MvcOptions>(options => options.Filters.AddService<InterceptionFilter>());
+        // Global filters: run on every controller action in Jellyfin.
+        serviceCollection.PostConfigure<MvcOptions>(options =>
+        {
+            options.Filters.AddService<InterceptionFilter>();
+            options.Filters.AddService<EditorSaveFilter>();
+            options.Filters.AddService<MetadataResetFilter>();
+        });
     }
 }

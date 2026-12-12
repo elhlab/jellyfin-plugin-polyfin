@@ -224,6 +224,14 @@ public sealed class MetadataResolverTests : IDisposable
     }
 
     [Fact]
+    public void ManualOnlyRowNeedsRefresh()
+    {
+        _store.FillManual(Samples.ManualMetadata, Samples.German, Samples.AddedAt);
+
+        Assert.True(_resolver.NeedsRefresh(_store.Get(Samples.ItemId, Samples.German)));
+    }
+
+    [Fact]
     public void Find_ReturnsStoredMetadata()
     {
         _store.Replace(Samples.FullStored);
@@ -233,6 +241,20 @@ public sealed class MetadataResolverTests : IDisposable
 
         Assert.Equal(Samples.FullMetadata, _resolver.Find(Samples.ItemId, Samples.German));
         Assert.Null(_resolver.Find(Samples.ItemId, Samples.French));
+    }
+
+    [Fact]
+    public void FindPrefersManualFields()
+    {
+        _store.Replace(Samples.FullStored);
+        _store.FillManual(Samples.ManualMetadata with { Overview = null, Tagline = string.Empty }, Samples.German, Samples.AddedAt);
+
+        var expected = Samples.FullMetadata with
+        {
+            Name = Samples.ManualMetadata.Name,
+            Tagline = string.Empty,
+        };
+        Assert.Equal(expected, _resolver.Find(Samples.ItemId, Samples.German));
     }
 
     public void Dispose()

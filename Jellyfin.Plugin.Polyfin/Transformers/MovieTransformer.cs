@@ -35,7 +35,7 @@ public class MovieTransformer(MetadataResolver metadataResolver)
         if (movieItem.Taglines is not null && metadata.Tagline is not null)
         {
             // TODO: maybe advanced config to make it drop taglines if they are not translated.
-            movieItem.Taglines = [metadata.Tagline];
+            movieItem.Taglines = string.IsNullOrEmpty(metadata.Tagline) ? [] : [metadata.Tagline];
         }
 
         return Task.CompletedTask;
