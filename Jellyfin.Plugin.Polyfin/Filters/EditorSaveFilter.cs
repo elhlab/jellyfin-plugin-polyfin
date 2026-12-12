@@ -16,7 +16,8 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.Polyfin.Filters;
 
 /// <summary>
-/// Filter that stops the metadata editor from saving translated values into the library.
+/// Filter that saves metadata editor changes to translated fields as the user's translation, instead of in the library.
+/// Other fields, and edits from users without a language, are saved to the library as usual.
 /// </summary>
 /// <param name="authorizationContext">Instance of the <see cref="IAuthorizationContext"/> interface. Used to identify the user.</param>
 /// <param name="languageResolver">Instance of the <see cref="LanguageResolver"/> used to check if the user is shown translated metadata.</param>
@@ -62,8 +63,7 @@ public class EditorSaveFilter(
     }
 
     /// <summary>
-    /// Keeps translated values out of the library when a user with a language saves a movie.
-    /// Edits from users without a language, and fields that are never translated, pass through to the library unchanged.
+    /// Stores a movie's changed translated fields for the user's language and restores the library values in the request.
     /// </summary>
     private async Task InterceptSaveAsync(ActionExecutingContext context, Guid itemId, BaseItemDto editedItem)
     {
