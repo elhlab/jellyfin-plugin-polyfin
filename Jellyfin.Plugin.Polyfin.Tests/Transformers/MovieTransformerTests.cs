@@ -43,29 +43,37 @@ public sealed class MovieTransformerTests : IDisposable
 
         await TransformAsync(response, Samples.German);
 
-        Assert.Equal(Samples.FullMetadata, Samples.FromDto(response));
+        Assert.Equal(Samples.Name, response.Name);
+        Assert.Equal(Samples.Overview, response.Overview);
+        Assert.Equal([Samples.Tagline], response.Taglines);
     }
 
     [Fact]
     public async Task Transform_KeepsResponseWhenNothingStored()
     {
         _store.Replace(Samples.FullStored);
+        var expected = UntranslatedResponse();
         var response = UntranslatedResponse();
 
         await TransformAsync(response, Samples.French);
 
-        Assert.Equal(Samples.FromDto(UntranslatedResponse()), Samples.FromDto(response));
+        Assert.Equal(expected.Name, response.Name);
+        Assert.Equal(expected.Overview, response.Overview);
+        Assert.Equal(expected.Taglines, response.Taglines);
     }
 
     [Fact]
     public async Task Transform_KeepsResponseWhenStoredMetadataIsEmpty()
     {
         _store.Replace(Samples.EmptyStored);
+        var expected = UntranslatedResponse();
         var response = UntranslatedResponse();
 
         await TransformAsync(response, Samples.German);
 
-        Assert.Equal(Samples.FromDto(UntranslatedResponse()), Samples.FromDto(response));
+        Assert.Equal(expected.Name, response.Name);
+        Assert.Equal(expected.Overview, response.Overview);
+        Assert.Equal(expected.Taglines, response.Taglines);
     }
 
     [Fact]

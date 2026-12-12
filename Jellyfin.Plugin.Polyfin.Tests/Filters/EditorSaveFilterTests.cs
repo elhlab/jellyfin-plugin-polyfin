@@ -159,8 +159,9 @@ public sealed class EditorSaveFilterTests : IDisposable
 
         EditorSaveFilter.RestoreLibraryValues(movie, editedItem);
 
-        var libraryValues = new Metadata(movie.Id, movie.Name, movie.Overview, movie.Tagline);
-        Assert.Equal(libraryValues, Samples.FromDto(editedItem));
+        Assert.Equal("Original title", editedItem.Name);
+        Assert.Equal("Original overview", editedItem.Overview);
+        Assert.Equal(["Original tagline"], editedItem.Taglines);
     }
 
     [Fact]
