@@ -224,6 +224,14 @@ public sealed class MetadataResolverTests : IDisposable
     }
 
     [Fact]
+    public void ManualOnlyRowNeedsRefresh()
+    {
+        _store.FillManual(Samples.ManualMetadata, Samples.German, Samples.AddedAt);
+
+        Assert.True(_resolver.NeedsRefresh(_store.Get(Samples.ItemId, Samples.German)));
+    }
+
+    [Fact]
     public void Find_ReturnsStoredMetadata()
     {
         _store.Replace(Samples.FullStored);
