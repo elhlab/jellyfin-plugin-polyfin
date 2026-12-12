@@ -32,9 +32,6 @@ public sealed class MovieTransformerTests : IDisposable
         Taglines = ["Original tagline"],
     };
 
-    private static Metadata FromResponse(BaseItemDto response)
-        => new Metadata(response.Id, response.Name, response.Overview, response.Taglines?.SingleOrDefault());
-
     private Task TransformAsync(BaseItemDto response, Locale locale)
         => _transformer.Transform(response, locale, CancellationToken.None);
 
@@ -46,29 +43,37 @@ public sealed class MovieTransformerTests : IDisposable
 
         await TransformAsync(response, Samples.German);
 
-        Assert.Equal(Samples.FullMetadata, FromResponse(response));
+        Assert.Equal(Samples.Name, response.Name);
+        Assert.Equal(Samples.Overview, response.Overview);
+        Assert.Equal([Samples.Tagline], response.Taglines);
     }
 
     [Fact]
     public async Task Transform_KeepsResponseWhenNothingStored()
     {
         _store.Replace(Samples.FullStored);
+        var expected = UntranslatedResponse();
         var response = UntranslatedResponse();
 
         await TransformAsync(response, Samples.French);
 
-        Assert.Equal(FromResponse(UntranslatedResponse()), FromResponse(response));
+        Assert.Equal(expected.Name, response.Name);
+        Assert.Equal(expected.Overview, response.Overview);
+        Assert.Equal(expected.Taglines, response.Taglines);
     }
 
     [Fact]
     public async Task Transform_KeepsResponseWhenStoredMetadataIsEmpty()
     {
         _store.Replace(Samples.EmptyStored);
+        var expected = UntranslatedResponse();
         var response = UntranslatedResponse();
 
         await TransformAsync(response, Samples.German);
 
-        Assert.Equal(FromResponse(UntranslatedResponse()), FromResponse(response));
+        Assert.Equal(expected.Name, response.Name);
+        Assert.Equal(expected.Overview, response.Overview);
+        Assert.Equal(expected.Taglines, response.Taglines);
     }
 
     [Fact]
@@ -93,6 +98,17 @@ public sealed class MovieTransformerTests : IDisposable
         await TransformAsync(response, Samples.German);
 
         Assert.Equal([Samples.Tagline], response.Taglines);
+    }
+
+    [Fact]
+    public async Task BlankTaglineDropsLibraryTagline()
+    {
+        _store.Replace(Samples.FullStored with { Tagline = "" });
+        var response = UntranslatedResponse();
+
+        await TransformAsync(response, Samples.German);
+
+        Assert.Empty(response.Taglines!);
     }
 
     public void Dispose()

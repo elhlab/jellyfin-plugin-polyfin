@@ -1,5 +1,4 @@
 using Jellyfin.Plugin.Polyfin.Database.Metadata;
-using Jellyfin.Plugin.Polyfin.Models;
 using Microsoft.Data.Sqlite;
 
 namespace Jellyfin.Plugin.Polyfin.Tests.Database.Metadata;
@@ -115,6 +114,101 @@ public sealed class MetadataStoreTests : IDisposable
         _store.Replace(Samples.FullStored with { Guid = Guid.NewGuid(), Locale = Samples.French });
 
         Assert.Equivalent(new[] { first, second }, _store.Enumerate(Samples.German), strict: true);
+    }
+
+    [Fact]
+    public void ManualValuesAreStored()
+    {
+        _store.FillManual(Samples.ManualMetadata, Samples.German, Samples.AddedAt);
+
+        Assert.Equal(Samples.ManualMetadata, _store.GetManual(Samples.ItemId, Samples.German));
+        Assert.Null(_store.GetManual(Samples.ItemId, Samples.French));
+    }
+
+    [Fact]
+    public void ManualEditCreatesRowDueForRefresh()
+    {
+        _store.FillManual(Samples.ManualMetadata, Samples.German, Samples.AddedAt);
+
+        Assert.Equal(
+            Samples.EmptyStored with { RefreshedAt = DateTimeOffset.UnixEpoch },
+            _store.Get(Samples.ItemId, Samples.German));
+    }
+
+    [Fact]
+    public void ManualEditKeepsProviderValues()
+    {
+        _store.Replace(Samples.FullStored);
+        _store.FillManual(Samples.ManualMetadata, Samples.German, Samples.AddedAt.AddDays(5));
+
+        Assert.Equal(Samples.FullStored, _store.Get(Samples.ItemId, Samples.German));
+    }
+
+    [Fact]
+    public void UneditedFieldKeepsEarlierManualValue()
+    {
+        _store.FillManual(Samples.EmptyMetadata with { Name = Samples.ManualMetadata.Name }, Samples.German, Samples.AddedAt);
+        _store.FillManual(Samples.EmptyMetadata with { Overview = Samples.ManualMetadata.Overview }, Samples.German, Samples.AddedAt);
+
+        Assert.Equal(
+            Samples.EmptyMetadata with { Name = Samples.ManualMetadata.Name, Overview = Samples.ManualMetadata.Overview },
+            _store.GetManual(Samples.ItemId, Samples.German));
+    }
+
+    [Fact]
+    public void EmptiedManualValueIsKept()
+    {
+        _store.FillManual(Samples.EmptyMetadata with { Tagline = string.Empty }, Samples.German, Samples.AddedAt);
+
+        Assert.Equal(string.Empty, _store.GetManual(Samples.ItemId, Samples.German)?.Tagline);
+    }
+
+    [Fact]
+    public void ReplaceKeepsManualValues()
+    {
+        _store.FillManual(Samples.ManualMetadata, Samples.German, Samples.AddedAt);
+        _store.Replace(Samples.FullStored);
+
+        Assert.Equal(Samples.ManualMetadata, _store.GetManual(Samples.ItemId, Samples.German));
+    }
+
+    [Fact]
+    public void FillKeepsManualValues()
+    {
+        _store.FillManual(Samples.ManualMetadata, Samples.German, Samples.AddedAt);
+        _store.Fill(Samples.FullStored);
+
+        Assert.Equal(Samples.ManualMetadata, _store.GetManual(Samples.ItemId, Samples.German));
+    }
+
+    [Fact]
+    public void BulkClearClearsGivenItemsOnly()
+    {
+        var otherId = Guid.NewGuid();
+        _store.FillManual(Samples.ManualMetadata with { ItemId = otherId }, Samples.German, Samples.AddedAt);
+        _store.FillManual(Samples.ManualMetadata, Samples.German, Samples.AddedAt);
+        _store.FillManual(Samples.ManualMetadata, Samples.French, Samples.AddedAt);
+
+        _store.BulkClearManual([Samples.ItemId]);
+
+        Assert.Equal(Samples.EmptyMetadata, _store.GetManual(Samples.ItemId, Samples.German));
+        Assert.Equal(Samples.EmptyMetadata, _store.GetManual(Samples.ItemId, Samples.French));
+
+        Assert.Equal(
+            Samples.ManualMetadata with { ItemId = otherId },
+            _store.GetManual(otherId, Samples.German));
+    }
+
+    [Fact]
+    public void BulkClearsOnlyManualFields()
+    {
+        _store.Replace(Samples.FullStored);
+        _store.FillManual(Samples.ManualMetadata, Samples.German, Samples.AddedAt);
+
+        _store.BulkClearManual([Samples.ItemId]);
+
+        Assert.Equal(Samples.FullStored, _store.Get(Samples.ItemId, Samples.German));
+        Assert.Equal(Samples.EmptyMetadata, _store.GetManual(Samples.ItemId, Samples.German));
     }
 
     public void Dispose()

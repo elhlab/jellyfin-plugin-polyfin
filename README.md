@@ -43,7 +43,7 @@ See the [roadmap](#roadmap) for what's planned next.
 
 ## How it works, and why
 
-Polyfin intercepts Jellyfin's item responses and replaces the metadata after Jellyfin has built the response, before it's sent to the client. Metadata is fetched in the background through Jellyfin's own metadata providers and stored in an SQLite database, where requests are served from. Your library's own metadata isn't changed, so removing the plugin returns everything to how it was.
+Polyfin intercepts Jellyfin's item responses and replaces the metadata after Jellyfin has built the response, before it's sent to the client. Metadata is fetched in the background through Jellyfin's own metadata providers and stored in an SQLite database, where requests are served from. Your library's own metadata isn't changed, so removing the plugin returns everything to how it was. Edits in the metadata editor go to the language you see, so with a language set your edits become translations (see [Editing metadata](#editing-metadata)).
 
 While Jellyfin supports multiple interface languages, the library metadata is stuck in one language. This project actually started as a transparent HTTP proxy written in Python ([archived here](https://github.com/elhlab/polyfin-proxy)), but during development I realised that a plugin might be a perfect fit for this. After a quick proof of concept I made the decision to switch to a plugin.
 
@@ -98,6 +98,14 @@ The library is scanned nightly, or whenever you run the Refresh Metadata task (D
 
 If no metadata is found for the user's configured language, the plugin won't modify the response and the library's default is returned. For this reason it is recommended to keep your library in a standard language. English is a good choice for this.
 
+### Editing metadata
+
+Edits in Jellyfin's metadata editor go to translations. If your admin account has a language, either set on the settings page or matched from your browser's language, the translated fields (title, overview and tagline) you save become that language's translation. Other fields you edit (e.g. ratings, genres) pass through to the library as usual. Edits made by a user without a language (not set in the config or matched from browser headers) go to the library directly.
+
+This also applies to scripts using the API as a user with a language. There's currently no way to turn it off for one user. To edit the library's own translated fields, disable Polyfin temporarily. A per user option for this is on the [roadmap](#roadmap).
+
+A blank value means "hide this value" rather than falling back to the library value. To undo it, refresh the item's metadata with the Replace all option. This clears all of the item's edits in every language. You can also run it on a whole library to clear the edits of every item in it. Locked items keep their edits.
+
 ### Troubleshooting
 
 #### Why is a title not in the intended language?
@@ -105,13 +113,13 @@ If no metadata is found for the user's configured language, the plugin won't mod
 - **The item isn't matched to a provider.** An unidentified movie has nothing to look up.
 - **A locale tag is misspelled.** Happens to the best of us.
 - **The same locale tag is listed under two languages.** It is ignored for both.
-- **The translation was added recently.** Missing fields are fetched again later, which can take a few months for older items. You can force an update per item.
 
 
 ## Roadmap
 
 ### Soon
 
+- [ ] Disable translations per user, prefer library, consider admin defaults (medium)
 - [ ] Admin configured library names (medium)
 
 ### Later

@@ -13,11 +13,21 @@ namespace Jellyfin.Plugin.Polyfin.Models;
 public sealed record Metadata(Guid ItemId, string? Name, string? Overview, string? Tagline)
 {
     /// <summary>
-    /// Creates metadata from stored metadata.
+    /// Gets a value indicating whether no field is filled.
+    /// </summary>
+    public bool IsEmpty => Name is null && Overview is null && Tagline is null;
+
+    /// <summary>
+    /// Creates metadata from stored metadata, preferring any fields set in the overrides.
     /// </summary>
     /// <param name="stored">The stored metadata.</param>
+    /// <param name="overrides">Fields that replace the stored ones, or <see langword="null"/> if there are none.</param>
     /// <returns>The metadata.</returns>
-    public static Metadata FromStore(StoredMetadata stored) => new(stored.Guid, stored.Name, stored.Overview, stored.Tagline);
+    public static Metadata FromStored(StoredMetadata stored, Metadata? overrides) => new Metadata(
+        stored.Guid,
+        overrides?.Name ?? stored.Name,
+        overrides?.Overview ?? stored.Overview,
+        overrides?.Tagline ?? stored.Tagline);
 
     /// <summary>
     /// Creates metadata from fetched metadata.
